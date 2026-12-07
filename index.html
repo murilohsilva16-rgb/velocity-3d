@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="pt-BR" data-bs-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2305070c'/%3E%3Cpath d='M12 42 L26 20 L40 20 L52 42 L42 42 L33 27 L24 42 Z' fill='%2300e5ff'/%3E%3C/svg%3E"
+    />
+    <title>APEX VELOCITY 3D — Forza Horizon Edition</title>
+  </head>
+  <body class="overflow-hidden bg-black text-light">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- ================= GARAGE OVERLAY (BOOTSTRAP 5) ================= -->
+    <div
+      id="garage-ui"
+      class="overlay-root position-fixed top-0 start-0 w-100 h-100 d-flex flex-column justify-content-between p-3 p-lg-4"
+    >
+      <!-- TOP HEADER -->
+      <header class="d-flex justify-content-between align-items-start pointer-auto">
+        <div>
+          <span class="badge rounded-pill text-bg-info bg-opacity-25 border border-info border-opacity-50 text-info px-3 py-1 mb-2 fw-semibold tracking-wide">
+            <i class="bi bi-stars me-1"></i> PBR HDR • THREE.SKY • MSAA + BLOOM
+          </span>
+          <h1 class="display-5 fw-bold fst-italic m-0 font-display lh-1">
+            APEX <span class="text-info">VELOCITY</span>
+          </h1>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <div class="card bg-dark bg-opacity-75 border-secondary border-opacity-25 glass-blur px-3 py-2 text-end">
+            <span class="text-uppercase text-secondary fw-semibold" style="font-size: 10px; letter-spacing: 1.2px;">
+              <i class="bi bi-trophy-fill text-warning me-1"></i>Recorde
+            </span>
+            <span id="garage-record" class="font-display fs-5 fw-bold text-warning lh-1">0 PTS</span>
+          </div>
+          <button
+            id="btn-garage-mute"
+            class="btn btn-dark bg-opacity-75 border-secondary border-opacity-25 glass-blur btn-lg px-3"
+            title="Alternar Áudio (M)"
+          >
+            <i id="garage-mute-icon" class="bi bi-volume-up-fill"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- MIDDLE GARAGE PANELS -->
+      <div class="row g-3 align-items-center my-auto flex-grow-1 py-2">
+        <!-- LEFT PANEL: CAR SELECTOR & CUSTOMIZATION -->
+        <div class="col-12 col-md-5 col-lg-4 col-xl-3 pointer-auto">
+          <div class="card bg-dark bg-opacity-75 border-secondary border-opacity-25 glass-blur shadow-lg rounded-4">
+            <div class="card-body p-3 d-flex flex-column gap-3">
+              <div>
+                <div class="text-uppercase text-secondary fw-bold mb-2" style="font-size: 11px; letter-spacing: 1.4px;">
+                  <i class="bi bi-car-front-fill text-info me-1"></i> Escolha seu Superesportivo
+                </div>
+                <div id="car-list" class="nav nav-pills flex-column gap-2"></div>
+              </div>
+
+              <div>
+                <div class="text-uppercase text-secondary fw-bold mb-2" style="font-size: 11px; letter-spacing: 1.4px;">
+                  <i class="bi bi-palette-fill text-info me-1"></i> Pintura Metálica & Verniz
+                </div>
+                <div id="paint-swatches" class="swatch-grid"></div>
+              </div>
+
+              <div>
+                <div class="text-uppercase text-secondary fw-bold mb-2" style="font-size: 11px; letter-spacing: 1.4px;">
+                  <i class="bi bi-disc-fill text-info me-1"></i> Pinças de Freio
+                </div>
+                <div id="caliper-swatches" class="d-flex gap-2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL: CAR SPECS -->
+        <div class="col-12 col-md-5 col-lg-4 col-xl-3 ms-auto align-self-end pointer-auto">
+          <div class="card bg-dark bg-opacity-75 border-secondary border-opacity-25 glass-blur shadow-lg rounded-4">
+            <div class="card-body p-3 p-lg-4">
+              <span id="detail-inspiration" class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 mb-2 text-uppercase"></span>
+              <h2 id="detail-name" class="font-display fw-bold fs-3 mb-0"></h2>
+              <p id="detail-subtitle" class="text-warning fw-semibold small mb-2"></p>
+              <p id="detail-desc" class="text-secondary small mb-3"></p>
+
+              <div class="d-flex flex-column gap-2">
+                <div>
+                  <div class="d-flex justify-content-between small fw-semibold mb-1">
+                    <span class="text-secondary">VELOCIDADE</span>
+                    <strong id="stat-speed-val" class="font-display text-light">91</strong>
+                  </div>
+                  <div class="progress bg-secondary bg-opacity-25" style="height: 7px;">
+                    <div id="stat-speed" class="progress-bar bg-info" style="width: 91%"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="d-flex justify-content-between small fw-semibold mb-1">
+                    <span class="text-secondary">ACELERAÇÃO</span>
+                    <strong id="stat-accel-val" class="font-display text-light">94</strong>
+                  </div>
+                  <div class="progress bg-secondary bg-opacity-25" style="height: 7px;">
+                    <div id="stat-accel" class="progress-bar bg-primary" style="width: 94%"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="d-flex justify-content-between small fw-semibold mb-1">
+                    <span class="text-secondary">ADERÊNCIA / DRIFT</span>
+                    <strong id="stat-handling-val" class="font-display text-light">92</strong>
+                  </div>
+                  <div class="progress bg-secondary bg-opacity-25" style="height: 7px;">
+                    <div id="stat-handling" class="progress-bar bg-success" style="width: 92%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOOTER CONTROLS & START BUTTON -->
+      <footer class="d-flex flex-wrap justify-content-between align-items-center gap-3 pointer-auto">
+        <div class="card bg-dark bg-opacity-75 border-secondary border-opacity-25 glass-blur px-3 py-2 d-none d-md-flex flex-row flex-wrap gap-3 small text-secondary">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou <kbd>Setas</kbd> Dirigir / Drift</span>
+          <span><kbd>Espaço</kbd> / <kbd>Shift</kbd> Nitro</span>
+          <span><kbd>C</kbd> Câmera (3 Modos)</span>
+          <span><kbd>P</kbd> / <kbd>ESC</kbd> Pausar</span>
+        </div>
+
+        <button id="btn-start-race" class="btn btn-info btn-lg fw-bold font-display px-4 py-3 rounded-4 shadow-lg ms-auto d-flex align-items-center gap-3 race-cta-btn">
+          <i class="bi bi-flag-fill fs-5"></i>
+          <span>ACELERAR NA PISTA</span>
+          <i class="bi bi-arrow-right-circle-fill fs-5"></i>
+        </button>
+      </footer>
+    </div>
+
+    <!-- ================= RACING HUD (BOOTSTRAP 5) ================= -->
+    <div
+      id="racing-hud"
+      class="overlay-root position-fixed top-0 start-0 w-100 h-100 d-flex flex-column justify-content-between p-3 p-lg-4 hidden"
+    >
+      <!-- TOP BAR -->
+      <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+        <div class="card bg-dark bg-opacity-75 border-secondary border-opacity-25 glass-blur px-3 py-2">
+          <div class="d-flex gap-3 gap-lg-4 align-items-center">
+            <div>
+              <div class="text-secondary fw-semibold" style="font-size: 10px; letter-spacing: 1px;">PONTUAÇÃO</div>
+              <div id="hud-score" class="font-display fs-4 fw-bold lh-1">0</div>
+            </div>
+            <div>
+              <div class="text-secondary fw-semibold" style="font-size: 10px; letter-spacing: 1px;">CHECKPOINT</div>
+              <div id="hud-checkpoint" class="font-display fs-4 fw-bold text-info lh-1">1</div>
+            </div>
+            <div>
+              <div class="text-secondary fw-semibold" style="font-size: 10px; letter-spacing: 1px;">DISTÂNCIA</div>
+              <div id="hud-distance" class="font-display fs-4 fw-bold lh-1">0.00 km</div>
+            </div>
+            <div class="d-none d-sm-block">
+              <div class="text-secondary fw-semibold" style="font-size: 10px; letter-spacing: 1px;">RECORDE</div>
+              <div id="hud-record" class="font-display fs-4 fw-bold text-warning lh-1">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-column align-items-center gap-2">
+          <div class="card bg-dark bg-opacity-75 border-info border-opacity-50 glass-blur px-4 py-1 text-center shadow">
+            <span class="text-secondary fw-semibold d-block" style="font-size: 10px; letter-spacing: 1.4px;">
+              <i class="bi bi-stopwatch-fill text-info me-1"></i>TEMPO RESTANTE
+            </span>
+            <span id="hud-timer" class="font-display fs-2 fw-bold lh-1">45.0</span>
+          </div>
+          <span id="tod-badge" class="badge rounded-pill bg-dark bg-opacity-75 border border-secondary border-opacity-25 text-warning px-3 py-1">
+            ☀ PÔR DO SOL DOURADO
+          </span>
+        </div>
+
+        <div class="d-flex gap-2 pointer-auto">
+          <button id="btn-camera" class="btn btn-dark bg-opacity-75 border-secondary border-opacity-25 glass-blur btn-sm px-3 py-2 fw-semibold">
+            <i class="bi bi-camera-video-fill text-info me-1"></i>
+            <span id="btn-camera-label">[C] Traseira</span>
+          </button>
+          <button id="btn-hud-mute" class="btn btn-dark bg-opacity-75 border-secondary border-opacity-25 glass-blur btn-sm px-3 py-2" title="Som (M)">
+            <i id="hud-mute-icon" class="bi bi-volume-up-fill"></i>
+          </button>
+          <button id="btn-pause" class="btn btn-dark bg-opacity-75 border-secondary border-opacity-25 glass-blur btn-sm px-3 py-2 fw-semibold" title="Pausar (ESC / P)">
+            <i class="bi bi-pause-fill me-1"></i>Pausa
+          </button>
+          <button id="btn-garage" class="btn btn-dark bg-opacity-75 border-secondary border-opacity-25 glass-blur btn-sm px-3 py-2 fw-semibold" title="Voltar à Garagem">
+            <i class="bi bi-house-door-fill"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- FLOATING EVENT CALLOUTS -->
+      <div id="countdown-banner" class="countdown-banner hidden">3</div>
+      <div id="event-feed" class="event-feed"></div>
+
+      <div id="drift-badge" class="drift-badge hidden">
+        <span class="badge text-bg-warning fw-bold fs-6 px-3 py-2 shadow">
+          <i class="bi bi-fire me-1"></i>DRIFT <span id="drift-points">+0</span>
+        </span>
+      </div>
+
+      <!-- BOTTOM HUD -->
+      <div class="d-flex justify-content-between align-items-end gap-3">
+        <div class="card bg-dark bg-opacity-75 border-secondary border-opacity-25 glass-blur px-3 py-2 d-none d-md-flex flex-row gap-3 small text-secondary">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Pilotar</span>
+          <span><kbd>Espaço</kbd> / <kbd>Shift</kbd> Nitro</span>
+          <span><kbd>C</kbd> Câmera</span>
+          <span><kbd>R</kbd> Reposicionar</span>
+        </div>
+
+        <div class="d-flex align-items-end gap-3 ms-auto">
+          <!-- DIGITAL SPEED / GEAR / NITRO MODULE (BOOTSTRAP 5) -->
+          <div class="card bg-dark bg-opacity-75 border-secondary border-opacity-25 glass-blur p-3 mb-2 shadow" style="min-width: 210px;">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div class="d-flex align-items-baseline gap-1">
+                <span id="hud-speed-bar-val" class="font-display fs-3 fw-bold lh-1">0</span>
+                <small class="text-secondary fw-bold">KM/H</small>
+              </div>
+              <span class="badge bg-info bg-opacity-25 border border-info text-info font-display fs-6 px-2 py-1">
+                M<span id="hud-gear-badge">1</span>
+              </span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center small fw-bold text-info mb-1">
+              <span><i class="bi bi-lightning-charge-fill me-1"></i>NITRO</span>
+              <span id="hud-nitro-pct" class="font-display">100%</span>
+            </div>
+            <div class="progress bg-secondary bg-opacity-25" style="height: 10px;">
+              <div
+                id="hud-nitro-fill"
+                class="progress-bar bg-info"
+                style="width: 100%;"
+              ></div>
+            </div>
+          </div>
+
+          <!-- SPORT TACHOMETER SVG -->
+          <div class="tachometer-wrap">
+            <svg class="tacho-svg" viewBox="0 0 240 240">
+              <defs>
+                <linearGradient id="rpmGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#00e5ff" />
+                  <stop offset="65%" stop-color="#2979ff" />
+                  <stop offset="85%" stop-color="#ff9100" />
+                  <stop offset="100%" stop-color="#ff1744" />
+                </linearGradient>
+              </defs>
+              <circle cx="120" cy="120" r="110" class="tacho-bg" />
+              <circle cx="120" cy="120" r="98" class="tacho-track" />
+              <path id="tacho-redline" d="" class="tacho-redline" />
+              <path id="tacho-arc" d="" class="tacho-arc" />
+              <g id="tacho-ticks"></g>
+              <g id="tacho-needle" transform="rotate(-135 120 120)">
+                <polygon points="118,124 122,124 120.8,32 119.2,32" class="needle-poly" />
+                <circle cx="120" cy="120" r="10" class="needle-cap" />
+              </g>
+            </svg>
+            <div class="tacho-readout">
+              <div id="hud-gear" class="gear-display">1</div>
+              <div class="speed-display">
+                <span id="hud-speed">0</span>
+                <small>KM/H</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PAUSE MODAL (BOOTSTRAP 5) ================= -->
+    <div id="pause-modal" class="modal-backdrop-custom hidden">
+      <div class="modal-dialog modal-dialog-centered" style="max-width: 420px; width: 92%;">
+        <div class="modal-content card bg-dark bg-opacity-75 border-secondary border-opacity-25 glass-blur rounded-4 p-4 text-center shadow-lg">
+          <span class="badge text-bg-info bg-opacity-25 text-info border border-info border-opacity-50 mx-auto mb-2 px-3 py-1">
+            <i class="bi bi-pause-circle-fill me-1"></i> JOGO PAUSADO
+          </span>
+          <h2 class="font-display fw-bold mb-3">PAUSA</h2>
+          <p class="text-secondary small mb-4">Escolha continuar a corrida, reiniciar do zero ou retornar à garagem 3D.</p>
+          <div class="d-grid gap-2">
+            <button id="btn-resume" class="btn btn-info btn-lg fw-bold font-display">
+              <i class="bi bi-play-fill me-1"></i> CONTINUAR
+            </button>
+            <button id="btn-pause-retry" class="btn btn-outline-light fw-semibold">
+              <i class="bi bi-arrow-clockwise me-1"></i> REINICIAR CORRIDA
+            </button>
+            <button id="btn-pause-garage" class="btn btn-outline-secondary fw-semibold">
+              <i class="bi bi-house-door-fill me-1"></i> VOLTAR À GARAGEM
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= GAME OVER MODAL (BOOTSTRAP 5) ================= -->
+    <div id="gameover-modal" class="modal-backdrop-custom hidden">
+      <div class="modal-dialog modal-dialog-centered" style="max-width: 480px; width: 92%;">
+        <div class="modal-content card bg-dark bg-opacity-75 border-secondary border-opacity-25 glass-blur rounded-4 p-4 text-center shadow-lg">
+          <span class="badge text-bg-danger bg-opacity-25 text-danger border border-danger border-opacity-50 mx-auto mb-2 px-3 py-1">
+            TEMPO ESGOTADO
+          </span>
+          <h2 class="font-display fw-bold fs-2 mb-2">CORRIDA FINALIZADA</h2>
+
+          <div id="new-record-banner" class="alert alert-warning py-2 px-3 fw-bold small mb-3 hidden">
+            <i class="bi bi-trophy-fill me-1"></i> NOVO RECORDE PESSOAL!
+          </div>
+
+          <div class="row g-2 mb-4">
+            <div class="col-6">
+              <div class="card bg-black bg-opacity-50 border-secondary border-opacity-25 p-2">
+                <small class="text-secondary" style="font-size: 10px;">PONTUAÇÃO FINAL</small>
+                <strong id="final-score" class="font-display fs-4 text-info">0</strong>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="card bg-black bg-opacity-50 border-secondary border-opacity-25 p-2">
+                <small class="text-secondary" style="font-size: 10px;">RECORDE SALVO</small>
+                <strong id="final-record" class="font-display fs-4 text-warning">0</strong>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="card bg-black bg-opacity-50 border-secondary border-opacity-25 p-2">
+                <small class="text-secondary" style="font-size: 10px;">DISTÂNCIA</small>
+                <strong id="final-distance" class="font-display fs-5 text-light">0.00 km</strong>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="card bg-black bg-opacity-50 border-secondary border-opacity-25 p-2">
+                <small class="text-secondary" style="font-size: 10px;">VEL. MÁXIMA / NEAR MISS</small>
+                <strong class="font-display fs-5 text-light">
+                  <span id="final-top-speed">0</span> • <span id="final-nearmiss">0</span>
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-grid gap-2">
+            <button id="btn-retry" class="btn btn-info btn-lg fw-bold font-display">
+              <i class="bi bi-arrow-clockwise me-1"></i> CORRER NOVAMENTE
+            </button>
+            <button id="btn-back-garage" class="btn btn-outline-light fw-semibold">
+              <i class="bi bi-house-door-fill me-1"></i> VOLTAR À GARAGEM 3D
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
